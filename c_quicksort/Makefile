@@ -1,31 +1,35 @@
-TARGET_EXEC ?= quicksort
+# Quicksort experiments (C).
+#   make          build ./build/quicksort
+#   make test     build and run the unit tests (with sanitizers)
+#   make clean
 
-BUILD_DIR ?= ./build
-SRC_DIRS ?= ./src
-INC_DIRS ?= ./include
+CC      ?= cc
+CFLAGS  ?= -O2
+WARN    := -std=c11 -Wall -Wextra -Wpedantic
+CPPFLAGS += -Iinclude -I../common/include
+LDLIBS  += -lm
+SAN     := -fsanitize=address,undefined -fno-omit-frame-pointer
 
-SRCS := $(shell find $(SRC_DIRS) -name *.c)
-OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
-DEPS := $(OBJS:.o=.d)
+BUILD   := build
+LIB_SRC := src/quicksort.c src/gen_input.c
+HEADERS := include/quicksort.h include/gen_input.h
 
-#INC_DIRS := $(shell find $(SRC_DIRS) -type d)
-INC_FLAGS := $(addprefix -I,$(INC_DIRS))
+.PHONY: all test clean
 
-CFLAGS ?= $(INC_FLAGS) -MMD -MP -Wall
+all: $(BUILD)/quicksort
 
-$(BUILD_DIR)/$(TARGET_EXEC): $(OBJS)
-	$(CC) $(OBJS) -o $@ $(LDFLAGS)
+$(BUILD)/quicksort: src/main.c $(LIB_SRC) $(HEADERS) ../common/include/bench.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(WARN) $(CFLAGS) src/main.c $(LIB_SRC) -o $@ $(LDFLAGS) $(LDLIBS)
 
-# c source
-$(BUILD_DIR)/%.c.o: %.c
-	$(MKDIR_P) $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+$(BUILD)/test_quicksort: tests/test_quicksort.c $(LIB_SRC) $(HEADERS) | $(BUILD)
+	$(CC) $(CPPFLAGS) $(WARN) -O1 -g $(SAN) tests/test_quicksort.c $(LIB_SRC) -o $@ $(LDFLAGS) $(LDLIBS)
 
-.PHONY: clean
+test: $(BUILD)/test_quicksort $(BUILD)/quicksort
+	./$(BUILD)/test_quicksort
+	./$(BUILD)/quicksort -t 2 -n 10000
+
+$(BUILD):
+	mkdir -p $@
 
 clean:
-	$(RM) -r $(BUILD_DIR)
-
--include $(DEPS)
-
-MKDIR_P ?= mkdir -p
+	rm -rf $(BUILD)
