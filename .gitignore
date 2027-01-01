@@ -1,16 +1,15 @@
+# Build outputs
+build/
 *.o
 *.d
+*.dSYM/
+
+# Python
+__pycache__/
 *.pyc
-*.bbl
-*.blg
-*.pdf
+.venv/
+
+# OS / editor
 .DS_Store
-*.aux
-*.fdb_latexmk
-*.out
-*.log
-*.synctex.gz
-*.toc
-*.fls
-quicksort
-ackermann
+.vscode/
+.idea/

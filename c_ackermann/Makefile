@@ -1,31 +1,34 @@
-TARGET_EXEC ?= ackermann
+# Ackermann experiments (C).
+#   make          build ./build/ackermann
+#   make test     build and run the unit tests (with sanitizers)
+#   make clean
 
-BUILD_DIR ?= ./build
-SRC_DIRS ?= ./src
-INC_DIRS ?= ./include
+CC      ?= cc
+CFLAGS  ?= -O2
+WARN    := -std=c11 -Wall -Wextra -Wpedantic
+CPPFLAGS += -Iinclude -I../common/include
+LDLIBS  += -lm
+SAN     := -fsanitize=address,undefined -fno-omit-frame-pointer
 
-SRCS := $(shell find $(SRC_DIRS) -name *.c)
-OBJS := $(SRCS:%=$(BUILD_DIR)/%.o)
-DEPS := $(OBJS:.o=.d)
+BUILD   := build
+LIB_SRC := src/ackermann.c
 
-#INC_DIRS := $(shell find $(SRC_DIRS) -type d)
-INC_FLAGS := $(addprefix -I,$(INC_DIRS))
+.PHONY: all test clean
 
-CFLAGS ?= $(INC_FLAGS) -MMD -MP -Wall
+all: $(BUILD)/ackermann
 
-$(BUILD_DIR)/$(TARGET_EXEC): $(OBJS)
-	$(CC) $(OBJS) -o $@ $(LDFLAGS)
+$(BUILD)/ackermann: src/main.c $(LIB_SRC) include/ackermann.h ../common/include/bench.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(WARN) $(CFLAGS) src/main.c $(LIB_SRC) -o $@ $(LDFLAGS) $(LDLIBS)
 
-# c source
-$(BUILD_DIR)/%.c.o: %.c
-	$(MKDIR_P) $(dir $@)
-	$(CC) $(CFLAGS) -c $< -o $@
+$(BUILD)/test_ackermann: tests/test_ackermann.c $(LIB_SRC) include/ackermann.h | $(BUILD)
+	$(CC) $(CPPFLAGS) $(WARN) -O1 -g $(SAN) tests/test_ackermann.c $(LIB_SRC) -o $@ $(LDFLAGS) $(LDLIBS)
 
-.PHONY: clean
+test: $(BUILD)/test_ackermann $(BUILD)/ackermann
+	./$(BUILD)/test_ackermann
+	./$(BUILD)/ackermann 3 6
+
+$(BUILD):
+	mkdir -p $@
 
 clean:
-	$(RM) -r $(BUILD_DIR)
-
--include $(DEPS)
-
-MKDIR_P ?= mkdir -p
+	rm -rf $(BUILD)

@@ -1,0 +1,6 @@
+date:     2027-01-01 10:20 UTC
+os:       Darwin 25.4.0 arm64
+cpu:      Apple M5 Max
+compiler: Apple clang version 21.0.0 (clang-2100.1.1.101)
+cflags:   -O2 -std=c11
+python:   3.14.6 cpython
